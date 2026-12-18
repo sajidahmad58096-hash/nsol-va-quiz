@@ -38,8 +38,8 @@
   "capability": "authorization: hiring manager login",
   "source": "ADMIN_USER / ADMIN_PASSWORD signed 8h token",
   "outcome": "preserve",
-  "status": "pending",
-  "next_action": "token check verified; password login blocked until ADMIN_PASSWORD is at least 16 characters"
+  "status": "verified",
+  "next_action": ""
  },
  {
   "capability": "uploaded file bytes",
@@ -73,8 +73,8 @@
   "capability": "secrets",
   "source": "ADMIN_USER, ADMIN_PASSWORD, DATABASE_URL",
   "outcome": "ADMIN_PASSWORD requested; DATABASE_URL dropped",
-  "status": "pending",
-  "next_action": "user updates ADMIN_PASSWORD to 16+ characters"
+  "status": "verified",
+  "next_action": ""
  },
  {
   "capability": "security headers",
