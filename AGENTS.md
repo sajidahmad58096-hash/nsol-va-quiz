@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- The portal UI is the original vanilla script in `public/legacy/app.js` + `public/legacy/styles.css`, mounted by `src/components/AssessmentPortal.tsx` on `/` and `/admin`. Why: migrated as-is from the NSol-Quiz repo to keep behaviour identical; change screens there, not by adding parallel React pages.
+- The script talks to `/api/*`, served by `src/routes/api/$.ts` → `src/lib/quiz-api.server.ts`. Why: keeps the original API contract.
+- Quiz tables have RLS on with no policies and are reached only through `supabaseAdmin` on the server. Why: answer keys and candidate results must never be readable from a browser.
+- Answer keys/explanations live in `src/lib/question-bank.server.ts` and must not be imported from client code.
+- Hiring-manager access is the `ADMIN_USER`/`ADMIN_PASSWORD` secrets with an 8-hour signed token, checked in every `admin/*` handler.
+- `src/styles.css` omits Tailwind preflight. Why: the portal stylesheet relies on browser defaults.

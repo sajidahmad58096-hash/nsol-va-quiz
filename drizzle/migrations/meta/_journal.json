@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797610960842,
+      "tag": "0000_create_assessment_tables",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+ {"capability":"code: candidate portal, assessment runner, admin UI","source":"public/app.js, public/styles.css, public/index.html","outcome":"migrate","status":"in_progress","next_action":"verify in browser"},
+ {"capability":"code: API (questions, settings, assessment, practice, submissions, admin)","source":"netlify/functions/api.cjs, api/index.js","outcome":"migrate to server route /api/*","status":"in_progress","next_action":"verify"},
+ {"capability":"schema: assessments, submissions, app_settings, question_overrides","source":"Neon Postgres (CREATE TABLE in api.cjs)","outcome":"migrate to Lovable Cloud","status":"in_progress","next_action":"verify"},
+ {"capability":"records: existing submissions, settings, question overrides","source":"Neon Postgres","outcome":"migrate","status":"pending","next_action":"user exports tables from Neon if any data exists"},
+ {"capability":"auth identities","source":"none (candidates have no accounts)","outcome":"not applicable","status":"verified","next_action":""},
+ {"capability":"authorization: hiring manager login","source":"ADMIN_USER / ADMIN_PASSWORD signed 8h token","outcome":"preserve","status":"in_progress","next_action":"user sets ADMIN_PASSWORD secret"},
+ {"capability":"uploaded file bytes","source":"none","outcome":"not applicable","status":"verified","next_action":""},
+ {"capability":"external providers","source":"Neon Postgres only","outcome":"replaced by Lovable Cloud","status":"in_progress","next_action":""},
+ {"capability":"public endpoints / rewrites","source":"vercel.json: /api/*, /admin","outcome":"migrate","status":"in_progress","next_action":"verify"},
+ {"capability":"callbacks, webhooks, schedules","source":"none","outcome":"not applicable","status":"verified","next_action":""},
+ {"capability":"secrets","source":"ADMIN_USER, ADMIN_PASSWORD, DATABASE_URL","outcome":"ADMIN_PASSWORD requested; DATABASE_URL dropped","status":"pending","next_action":"user sets ADMIN_PASSWORD"},
+ {"capability":"security headers","source":"vercel.json headers","outcome":"dropped: X-Frame-Options DENY would block the Lovable preview","status":"accepted","next_action":""},
+ {"capability":"local Windows server","source":"server.ps1, start.ps1","outcome":"not migrated (local-only tooling)","status":"accepted","next_action":""},
+ {"capability":"cutover","source":"Vercel/Netlify (not confirmed deployed)","outcome":"publish on Lovable","status":"pending","next_action":"user publishes"},
+ {"capability":"verification","source":"","outcome":"","status":"pending","next_action":"browser run of practice + assessment + admin"}
+]
