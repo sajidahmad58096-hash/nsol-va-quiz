@@ -39,7 +39,7 @@ export function AssessmentPortal() {
       );
     });
     const script = document.createElement("script");
-    script.src = "/legacy/app.js?v=23";
+    script.src = "/legacy/app.js?v=24";
     document.body.appendChild(script);
   }, []);
 
