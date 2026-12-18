@@ -8,6 +8,7 @@ import { scoreReport, type Answers } from "./quiz-scoring";
 
 export type ApiResult = { status: number; body: unknown };
 type Body = Record<string, unknown>;
+type J = NonNullable<Json>;
 type Candidate = { name: string; email: string; role: string; mode: string } & Record<string, unknown>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -19,6 +20,10 @@ const res = (status: number, body: unknown): ApiResult => ({ status, body });
 function ok<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
   return result.data;
+}
+
+function list<T>(result: { data: T[] | null; error: { message: string } | null }): T[] {
+  return ok(result) ?? [];
 }
 
 function secureEqual(expected: unknown, actual: unknown) {
@@ -40,15 +45,16 @@ function adminOk(token: string) {
 }
 
 async function getBank(): Promise<(BankQuestion & { customized: boolean })[]> {
-  const rows = ok(await supabaseAdmin.from("question_overrides").select("id,payload"));
+  const rows = list(await supabaseAdmin.from("question_overrides").select("id,payload"));
   const byId = new Map(rows.map((x) => [x.id, x.payload as Partial<BankQuestion>]));
   return initialBank.map((q) => ({ ...q, ...(byId.get(q.id) ?? {}), customized: byId.has(q.id) }));
 }
 
 async function getSettings() {
-  return ok(
-    await supabaseAdmin.from("app_settings").select("pass_threshold,shuffle_choices").eq("id", 1).single(),
+  const settings = ok(
+    await supabaseAdmin.from("app_settings").select("pass_threshold,shuffle_choices").eq("id", 1).maybeSingle(),
   );
+  return settings ?? { pass_threshold: 75, shuffle_choices: true };
 }
 
 function validateBankQuestion(raw: Body | null | undefined, forcedId?: number): BankQuestion | null {
@@ -85,7 +91,7 @@ function validateBankQuestion(raw: Body | null | undefined, forcedId?: number): 
 async function upsertQuestions(items: BankQuestion[]) {
   ok(
     await supabaseAdmin.from("question_overrides").upsert(
-      items.map((q) => ({ id: q.id, payload: q as unknown as Json, updated_at: new Date().toISOString() })),
+      items.map((q) => ({ id: q.id, payload: q as unknown as J, updated_at: new Date().toISOString() })),
     ),
   );
 }
@@ -94,7 +100,7 @@ async function listSubmissions() {
   // Page through every row: a single response is capped.
   const all: unknown[] = [];
   for (let from = 0; ; from += 500) {
-    const rows = ok(
+    const rows = list(
       await supabaseAdmin
         .from("submissions")
         .select(SUBMISSION_COLUMNS)
@@ -119,7 +125,7 @@ async function adminRoutes(route: string, method: string, body: Body): Promise<A
   if (route.startsWith("admin/submissions/") && method === "DELETE") {
     const id = route.split("/")[2] ?? "";
     if (!LOOSE_UUID.test(id)) return res(400, { error: "Invalid submission id." });
-    const rows = ok(await supabaseAdmin.from("submissions").delete().eq("id", id).select("id"));
+    const rows = list(await supabaseAdmin.from("submissions").delete().eq("id", id).select("id"));
     return rows.length ? res(200, { ok: true }) : res(404, { error: "Submission not found." });
   }
   if ((route === "admin/submissions" || route === "admin/export") && method === "GET")
@@ -221,7 +227,7 @@ export async function handleQuizApi(
     ok(
       await supabaseAdmin.from("assessments").insert({
         id: String(body["id"]),
-        candidate: { ...c, name: name.trim(), email: email.trim() } as Json,
+        candidate: { ...c, name: name.trim(), email: email.trim() } as J,
         answers: {},
         flags: [],
         started_at: new Date().toISOString(),
@@ -271,7 +277,7 @@ export async function handleQuizApi(
     ok(
       await supabaseAdmin
         .from("assessments")
-        .update({ answers: answers as Json, flags: flags as Json, current_question: current, updated_at: new Date().toISOString() })
+        .update({ answers: answers as J, flags: flags as J, current_question: current, updated_at: new Date().toISOString() })
         .eq("id", id),
     );
     return res(200, { ok: true });
@@ -298,8 +304,8 @@ export async function handleQuizApi(
         mode: candidate.mode,
         score: report.total,
         time,
-        report: report as unknown as Json,
-        answers: answers as Json,
+        report: report as unknown as J,
+        answers: answers as J,
       }),
     );
     ok(await supabaseAdmin.from("assessments").delete().eq("id", id));
