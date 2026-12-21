@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 import { initialBank, type BankQuestion } from "./question-bank.server";
+import { hasReached, sessionOrder, shuffledOrder } from "./quiz-order";
 import { scoreReport, type Answers } from "./quiz-scoring";
 
 export type ApiResult = { status: number; body: unknown };
@@ -164,7 +165,7 @@ async function adminRoutes(route: string, method: string, body: Body): Promise<A
     ok(
       await supabaseAdmin
         .from("app_settings")
-        .update({ pass_threshold: threshold, shuffle_choices: body["shuffle_choices"] !== false })
+        .update({ pass_threshold: threshold })
         .eq("id", 1),
     );
     return res(200, { ok: true, pass_threshold: threshold });
@@ -200,40 +201,28 @@ export async function handleQuizApi(
     return res(200, questions.map(({ answer: _a, explanation: _e, ...q }) => q));
   }
 
-  if (route.startsWith("practice/") && method === "GET") {
-    const [, assessmentId = "", rawId] = route.split("/");
-    if (!LOOSE_UUID.test(assessmentId))
-      return res(403, { error: "Answer explanations are available only in practice mode." });
-    const session = ok(await supabaseAdmin.from("assessments").select("candidate").eq("id", assessmentId).maybeSingle());
-    if (!session || (session.candidate as Candidate | null)?.mode !== "practice")
-      return res(403, { error: "Answer explanations are available only in practice mode." });
-    const id = Number(rawId);
-    const q = Number.isInteger(id) ? (await getBank()).find((x) => x.id === id) : undefined;
-    if (!q) return res(404, { error: "Question not found." });
-    return res(200, { answer: q.answer, explanation: q.explanation });
-  }
-
   if (route === "assessment" && method === "POST") {
     const c = (body["candidate"] || {}) as Record<string, unknown>;
-    const name = c["name"], email = c["email"], role = c["role"], mode = c["mode"];
+    const name = c["name"], email = c["email"], role = c["role"] ?? "";
     if (
       !UUID.test(String(body["id"] || "")) ||
       typeof name !== "string" || name.trim().length < 2 || name.trim().length > 120 ||
       typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      typeof role !== "string" || role.trim().length > 80 ||
-      (mode !== "assessment" && mode !== "practice")
+      typeof role !== "string" || role.trim().length > 80
     )
-      return res(400, { error: "Enter a valid name, email, role, session mode, and assessment id." });
+      return res(400, { error: "Enter a valid name, email, role, and assessment id." });
+    // Every attempt is a timed assessment with its own question order.
+    const order = shuffledOrder(initialBank.map((q) => q.id));
     ok(
       await supabaseAdmin.from("assessments").insert({
         id: String(body["id"]),
-        candidate: { ...c, name: name.trim(), email: email.trim() } as J,
+        candidate: { name: name.trim(), email: email.trim(), role: role.trim(), mode: "assessment", order },
         answers: {},
         flags: [],
         started_at: new Date().toISOString(),
       }),
     );
-    return res(201, { ok: true, id: body["id"] });
+    return res(201, { ok: true, id: body["id"], order });
   }
 
   if (route.startsWith("assessment/") && method === "DELETE") {
@@ -254,6 +243,7 @@ export async function handleQuizApi(
     const flags = body["flags"] || [];
     const saved = (session.answers || {}) as Answers;
     const mode = (session.candidate as Candidate | null)?.mode;
+    const order = sessionOrder((session.candidate as Candidate | null)?.["order"]);
     if (
       !Number.isInteger(current) || current < 0 || current > 59 ||
       current > Number(session.current_question) + 5 ||
@@ -264,7 +254,7 @@ export async function handleQuizApi(
       Object.entries(answers).some(
         ([q, a]) =>
           !/^[1-9]\d?$/.test(q) || Number(q) > 60 ||
-          (Number(q) > current + 1 && saved[q] !== a) ||
+          (!hasReached(order, Number(q), current) && saved[q] !== a) ||
           !Number.isInteger(a) || (a as number) < 0 || (a as number) > 3,
       ) ||
       flags.some((q) => !Number.isInteger(q) || q < 1 || q > 60)

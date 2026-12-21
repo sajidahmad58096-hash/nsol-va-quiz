@@ -122,3 +122,15 @@ tbody tr:hover{background:#f7f9fc}
 @keyframes toast-in{from{opacity:0;transform:translateY(8px)}}
 @media(max-width:850px){.grid>.card{order:-1}.serif{font-size:32px}.keys{display:none}}
 @media(max-width:540px){.question{font-size:19px}.option{padding:14px;font-size:14px}.qfoot{flex-wrap:wrap}.qfoot .help{order:3;flex-basis:100%;text-align:center}.qfoot .btn{flex:1}.modal{padding:22px}.modal-actions .btn{flex:1}}
+.bank-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.field select{width:100%;border:1px solid var(--line);background:#fff;padding:0 10px;color:var(--ink)}
+.choice-set{border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0;display:grid;gap:9px;min-width:0}
+.choice-set legend{font-size:13px;font-weight:600;padding:0 6px}
+.choice-set .help{margin:0;font-size:12px}
+.choice-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.choice-pick{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;min-width:44px}
+.choice-pick input{width:18px;height:18px;accent-color:#1f7a4d}
+.choice-row input[type=text]{width:100%;border:1px solid var(--line);background:#fff;padding:0 12px;color:var(--ink)}
+.choice-row:has(input:checked) input[type=text]{border-color:#1f7a4d;background:#eefaf3}
+.form-error{margin:0;background:var(--redbg);color:var(--red)}
+.form-error[hidden]{display:none}

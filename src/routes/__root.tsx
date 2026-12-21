@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
       },
       // The portal's own stylesheet; loaded after the app CSS so it wins.
-      { rel: "stylesheet", href: "/legacy/styles.css?v=24" },
+      { rel: "stylesheet", href: "/legacy/styles.css?v=25" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
